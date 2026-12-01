@@ -161,7 +161,8 @@ procs = [
 
   # debug procs
   PythonProcess("webrtcd", "openpilot.system.webrtc.webrtcd", or_(livestream, notcar)),
-  PythonProcess("joystick", "openpilot.tools.joystick.joystick_control", and_(joystick, iscar)),
+  # local: the parked steering test feeder replaces the gamepad reader in joystick mode (it sends zero torque unless a test runs)
+  PythonProcess("joystick", "openpilot.tools.joystick.steer_test", and_(joystick, iscar)),
 
   # sunnylink <3
   DaemonProcess("manage_sunnylinkd", "openpilot.sunnypilot.sunnylink.athena.manage_sunnylinkd", "SunnylinkdPid"),
