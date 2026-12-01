@@ -24,5 +24,9 @@ def make_smart_cruise_control(CP):
   else:
     from openpilot.sunnypilot.selfdrive.controls.lib.smart_cruise_control.zoompilot import curve_speed_profile
     scc.vision = curve_speed_profile.SmartCruiseControlVision()
+    if CP.carFingerprint == "HYUNDAI_IONIQ_EV_LTD":
+      # local: only slow for bends beyond this car's steering limit (ioniq_curve_limit.py)
+      from openpilot.sunnypilot.selfdrive.controls.lib.smart_cruise_control.zoompilot.ioniq_curve_limit import IoniqLimitVision
+      scc.vision = IoniqLimitVision()
     scc.map = curve_speed_profile.SmartCruiseControlMap()
   return scc
