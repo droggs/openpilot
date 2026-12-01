@@ -21,9 +21,8 @@ def joystickd_thread():
   CP = messaging.log_from_bytes(params.get("CarParams", block=True), car.CarParams)
   VM = VehicleModel(CP)
 
-  sm = messaging.SubMaster(['carState', 'onroadEvents', 'vehicleParameters', 'selfdriveState', 'selfdriveStateSP', 'testJoystick'],
-                          frequency=1. / DT_CTRL)
-  pm = messaging.PubMaster(['carControl', 'controlsState', 'carControlSP'])
+  sm = messaging.SubMaster(['carState', 'onroadEvents', 'vehicleParameters', 'selfdriveState', 'testJoystick'], frequency=1. / DT_CTRL)
+  pm = messaging.PubMaster(['carControl', 'controlsState'])
 
   rk = Ratekeeper(100, print_delay_threshold=None)
   while 1:
@@ -33,10 +32,7 @@ def joystickd_thread():
     cc_msg.valid = True
     CC = cc_msg.carControl
     CC.enabled = sm['selfdriveState'].enabled
-    # local: follow MADS (lateral-only engagement) like controlsd does, so a parked steering test can run without cruise engaged
-    mads = sm['selfdriveStateSP'].mads
-    lat_engaged = mads.active if mads.available else sm['selfdriveState'].active
-    CC.latActive = lat_engaged and not sm['carState'].steerFaultTemporary and not sm['carState'].steerFaultPermanent
+    CC.latActive = sm['selfdriveState'].active and not sm['carState'].steerFaultTemporary and not sm['carState'].steerFaultPermanent
     CC.longActive = CC.enabled and not any(e.overrideLongitudinal for e in sm['onroadEvents']) and CP.openpilotLongitudinalControl
     CC.cruiseControl.override = CC.enabled and not CC.longActive and CP.openpilotLongitudinalControl
     CC.cruiseControl.cancel = sm['carState'].cruiseState.enabled and (not CC.enabled or not CP.pcmCruise)
@@ -65,14 +61,6 @@ def joystickd_thread():
       actuators.steeringAngleDeg, actuators.curvature = actuators.torque * max_angle, actuators.torque * -max_curvature
 
     pm.send('carControl', cc_msg)
-
-    # local: card hands carControlSP to the car port (MADS HUD state), so publish it as controlsd would
-    cc_sp_msg = messaging.new_message('carControlSP')
-    cc_sp_msg.valid = True
-    cc_sp = cc_sp_msg.carControlSP
-    cc_sp.mads.state, cc_sp.mads.enabled = mads.state, mads.enabled
-    cc_sp.mads.active, cc_sp.mads.available = mads.active, mads.available
-    pm.send('carControlSP', cc_sp_msg)
 
     cs_msg = messaging.new_message('controlsState')
     cs_msg.valid = True
