@@ -3,7 +3,7 @@ from openpilot.tools.joystick import steer_test as st
 
 
 def ok_cs(**kw):
-  cs = dict(v=0., gear="park", parking_brake=True, angle=2., pressed=False, driver_torque=0, lat_active=True, fault=False)
+  cs = dict(v=0., gear="drive", brake=True, angle=2., pressed=False, driver_torque=0, lat_active=True, fault=False)
   cs.update(kw)
   return cs
 
@@ -23,7 +23,7 @@ def test_profiles_fit_limits():
 
 
 def test_start_refusals():
-  bad = [dict(v=0.5), dict(gear="drive"), dict(parking_brake=False), dict(lat_active=False), dict(fault=True),
+  bad = [dict(v=0.5), dict(gear="park"), dict(gear="neutral"), dict(brake=False), dict(lat_active=False), dict(fault=True),
          dict(angle=30.), dict(pressed=True), dict(driver_torque=150)]
   for b in bad:
     r = st.Runner()
@@ -44,7 +44,7 @@ def test_runs_and_finishes():
 
 def test_cutouts_zero_torque_immediately():
   cases = {
-    "car moved": dict(v=0.5), "left park": dict(gear="drive"), "parking brake released": dict(parking_brake=False),
+    "car moved": dict(v=0.5), "left D": dict(gear="neutral"), "brake released": dict(brake=False),
     "steering disengaged": dict(lat_active=False), "steering fault": dict(fault=True),
     "driver touched the wheel": dict(driver_torque=120), "wheel passed 45 deg": dict(angle=48.),
   }

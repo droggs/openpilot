@@ -8,8 +8,10 @@ Two halves in one file:
   * CLI     - run over SSH on the device:  python -m openpilot.tools.joystick.steer_test run steps_pos
               It asks the feeder to run a profile, keeps a heartbeat file fresh, prints progress, and stops on Ctrl-C.
 
-A profile only starts when the car is stopped, in park, with the parking brake on, lateral engaged (MADS), no steering
-fault, the wheel near centre and hands off. Torque drops to zero at once if any of that changes, the wheel passes
+A profile only starts when the car is stopped in drive with the driver's foot on the brake (MADS pauses lateral in park
+and with the parking brake on, so those can't be used), lateral engaged (MADS), no steering fault, the wheel near centre
+and hands off. The brake pedal is a dead-man switch: torque drops to zero at once if it is released, or if any of that
+changes, the wheel passes
 MAX_ANGLE, the driver touches the wheel, the heartbeat goes stale, or the profile runs too long.
 """
 import json
@@ -72,8 +74,8 @@ def target_at(segs, t):
 def start_problem(cs):
   """Why a profile can't start, or None. cs: dict from carState/carControl (see feeder)."""
   if cs["v"] > 0.1: return "car is moving"
-  if cs["gear"] != "park": return "not in park"
-  if not cs["parking_brake"]: return "parking brake is off"
+  if cs["gear"] != "drive": return "not in D (park pauses steering-only mode)"
+  if not cs["brake"]: return "foot not on the brake"
   if not cs["lat_active"]: return "steering not engaged (engage lateral-only with the LFA button)"
   if cs["fault"]: return "steering fault active"
   if abs(cs["angle"]) > START_MAX_ANGLE: return f"wheel is at {cs['angle']:.0f} deg, centre it first"
@@ -83,8 +85,8 @@ def start_problem(cs):
 
 def abort_reason(cs, start_angle, keepalive_age, elapsed):
   if cs["v"] > 0.3: return "car moved"
-  if cs["gear"] != "park": return "left park"
-  if not cs["parking_brake"]: return "parking brake released"
+  if cs["gear"] != "drive": return "left D"
+  if not cs["brake"]: return "brake released"
   if not cs["lat_active"]: return "steering disengaged"
   if cs["fault"]: return "steering fault"
   if abs(cs["angle"] - start_angle) > MAX_ANGLE: return f"wheel passed {MAX_ANGLE:.0f} deg"
@@ -131,7 +133,7 @@ class Runner:
 
 def _car_state(sm):
   c = sm['carState']
-  return dict(v=c.vEgo, gear=str(c.gearShifter), parking_brake=c.parkingBrake, angle=c.steeringAngleDeg,
+  return dict(v=c.vEgo, gear=str(c.gearShifter), brake=c.brakePressed, angle=c.steeringAngleDeg,
               pressed=c.steeringPressed, driver_torque=c.steeringTorque, lat_active=sm['carControl'].latActive,
               fault=c.steerFaultTemporary or c.steerFaultPermanent)
 
