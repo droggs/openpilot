@@ -202,6 +202,10 @@ class CarController(CarControllerBase, CcncCarController, EsccCarController, Lea
     # HUD messages
     sys_warning, sys_state, left_lane_warning, right_lane_warning = process_hud_alert(CC.enabled, self.car_fingerprint,
                                                                                       hud_control)
+    if self.car_fingerprint == CAR.HYUNDAI_IONIQ_EV_LTD:
+      # local: never ask the car to beep. The hands-on-wheel (SysWarning) and lane-departure flags in LKAS11 make the
+      # cluster chime for every openpilot steerRequired/ldw alert; openpilot's own alerts still show on the comma.
+      sys_warning, left_lane_warning, right_lane_warning = False, 0, 0
 
     can_sends.append(hyundaican.create_lkas11(self.packer, self.frame, self.CP, apply_torque, apply_steer_req,
                                               torque_fault, CS.lkas11, sys_warning, sys_state, CC.enabled,
